@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#173b2b">
+<title>Calculadora de Arqueo</title>
+<style>
+:root{--bg:#e9edf0;--panel:#c8cbd0;--blue:#1764c0;--blue2:#2e7bd8;--dark:#17212b;--line:#9ca8b3;--green:#173b2b;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,Helvetica,sans-serif;color:#17212b}
+.top{background:#163d76;color:#fff;padding:9px 14px;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+header{text-align:center;padding:17px 10px 13px;background:#303840;color:#fff}header h1{margin:0;font-size:clamp(21px,4vw,30px)}
+main{max-width:1150px;margin:auto;padding:14px}
+.panels{display:grid;grid-template-columns:1.15fr 1fr;gap:12px;align-items:start}
+.panel{background:#c7cbd0;border:1px solid #9ba3ab;padding:8px;border-radius:5px;box-shadow:0 1px 3px #0002}
+.panel h2{font-size:15px;font-weight:500;margin:0 0 6px;color:#252b31}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}
+th{background:#1764c0;color:#fff;font-size:11px;padding:9px 5px;border:1px solid #367bd0}
+td{border:1px solid #7f8d9a;text-align:center;padding:5px 4px;height:34px}
+td.denom{background:linear-gradient(#9299a1,#777f88);color:white;font-weight:bold;width:27%}
+td.entry{background:#252b32;padding:2px}
+td.entry .qty-control{display:flex;align-items:center;gap:3px}
+td.entry input{flex:1;width:100%;height:27px;min-width:0;border:0;background:transparent;color:#fff;text-align:center;font-size:14px;outline:none}
+td.entry .step{flex:0 0 25px;height:25px;padding:0;border:1px solid #617080;border-radius:3px;background:#3b4651;color:#fff;font-size:17px;line-height:1;cursor:pointer}
+td.entry .step:active{background:#1764c0}
+td.entry input:focus{background:#35485c;box-shadow:inset 0 0 0 1px #6eaeff}
+td.total{background:#252b32;color:#fff;font-weight:bold;font-variant-numeric:tabular-nums}
+td.total.muted{font-weight:400;color:#dce3e9}
+.summary td{background:linear-gradient(#969da5,#7b838c);color:#fff;font-weight:bold}
+.summary td:last-child{background:#252b32;font-variant-numeric:tabular-nums}
+.summary .diff{color:#ff6b65}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
+.meta label{font-size:11px;font-weight:bold;color:#fff;background:#858e98;padding:8px 6px;text-align:center}
+.meta input{width:100%;border:0;background:#252b32;color:#fff;text-align:center;font-weight:bold;padding:8px;min-width:0;font-size:14px}
+.meta .wide{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}
+.meta .converted{background:#252b32;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:14px}
+.meta .overshort{color:#ff6b65}
+.actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin:14px 0}
+button{border:0;background:#27343e;color:#fff;padding:11px 15px;border-radius:3px;font-weight:bold;font-size:12px;cursor:pointer}
+button.primary{background:#155ba7}button:active{transform:translateY(1px)}
+.hint{font-size:12px;color:#4d5963;line-height:1.45;margin:8px 2px}
+@media(max-width:760px){.panels{grid-template-columns:1fr}.panel{padding:7px}main{padding:9px}.actions button{flex:1 1 30%}table{font-size:12px}}
+@media print{body{background:white}.top,.actions,.hint{display:none}header{padding:6px}.panels{grid-template-columns:1fr 1fr}main{padding:4px}.panel{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="top"><strong>AMBIENTE DE ARQUEO · CONTADOR</strong><span>Calculadora de efectivo</span></div>
+<header><h1>Calculadora de Arqueo</h1></header>
+<main>
+<div class="panels">
+<section class="panel">
+<h2>Arqueo de caja CÓRDOBAS</h2>
+<table>
+<thead><tr><th>DENOMINACIÓN</th><th>CANTIDAD</th><th>TOTAL</th></tr></thead>
+<tbody id="nioRows"></tbody>
+<tfoot>
+<tr class="summary"><td colspan="2">TOTAL</td><td id="nioTotal">C$ 0.00</td></tr>
+<tr class="summary"><td colspan="2">TOTAL REPORTE X</td><td class="entry"><input id="nioReport" aria-label="Total reporte X córdobas" inputmode="decimal" placeholder="0.00"></td></tr>
+<tr class="summary"><td colspan="2">DIFERENCIA</td><td id="nioDiff" class="diff">C$ 0.00</td></tr>
+</tfoot></table>
+</section>
+<section class="panel">
+<h2>Arqueo de caja DÓLARES</h2>
+<table>
+<thead><tr><th>DENOMINACIÓN</th><th>CANTIDAD</th><th>TOTAL</th></tr></thead>
+<tbody id="usdRows"></tbody>
+<tfoot>
+<tr class="summary"><td colspan="2">TOTAL</td><td id="usdTotal">$ 0.00</td></tr>
+<tr class="summary"><td colspan="2">TOTAL REPORTE X</td><td class="entry"><input id="usdReport" aria-label="Total reporte X dólares" inputmode="decimal" placeholder="0.00"></td></tr>
+<tr class="summary"><td colspan="2">DIFERENCIA</td><td id="usdDiff" class="diff">$ 0.00</td></tr>
+</tfoot></table>
+<div class="meta">
+<label for="rate">TIPO DE CAMBIO</label><input id="rate" type="number" step="0.01" min="0" value="36.62">
+<div class="wide"><label>EQUIVALENTE EN CÓRDOBAS</label><div class="converted" id="usdConverted">C$ 0.00</div></div>
+<div class="wide"><label>OVERSHORT (C$)</label><div class="converted overshort" id="overshort">C$ 0.00</div></div>
+<div class="wide"><label for="batch">NUM BATCH</label><input id="batch" type="text" inputmode="numeric" placeholder="Ingresar número"></div>
+</div>
+</section>
+</div>
+<div class="actions">
+<button id="clear">Limpiar</button>
+<button id="print" class="primary">Imprimir</button>
+</div>
+<p class="hint">En CANTIDAD podés escribir una suma como <b>16+200</b> o <b>100+7+200</b>. El sistema suma esos valores y los multiplica por la denominación. Ingresá el TOTAL REPORTE X para calcular la diferencia. El overshort se calcula en córdobas: diferencia de córdobas + diferencia de dólares convertida al tipo de cambio indicado.</p>
+</main>
+<script>
+const nio=[1000,500,200,100,50,20,10,5,1,.5,.25];
+const usd=[100,50,20,10,5,1];
+const $=id=>document.getElementById(id);
+const money=(n,c)=> (c==='nio'?'C$ ':'$ ')+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+function parseCount(s){
+  if(!s.trim()) return 0;
+  // Se admiten cantidades separadas por +; cada parte debe ser un número no negativo.
+  const parts=s.split('+').map(x=>x.trim());
+  if(parts.some(x=>x===''||! /^\d+(\.\d+)?$/.test(x))) return NaN;
+  return parts.reduce((a,b)=>a+Number(b),0);
+}
+function build(list,id,c){
+  list.forEach((d,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td class="denom">${d}</td><td class="entry"><div class="qty-control"><button class="step" type="button" aria-label="Quitar uno" data-step="-1">−</button><input type="text" inputmode="text" autocomplete="off" aria-label="Cantidad denominación ${d} ${c==='nio'?'córdobas':'dólares'}" id="${id}_${i}" placeholder="0"><button class="step" type="button" aria-label="Agregar uno" data-step="1">+</button></div></td><td class="total muted" id="${id}_${i}_sum">subtotal</td>`;
+    $(id+'Rows').appendChild(tr);
+    $(id+'_'+i).addEventListener('input',calculate);
+    tr.querySelectorAll('.step').forEach(btn=>btn.addEventListener('click',()=>{
+      const input=$(id+'_'+i);
+      const current=parseCount(input.value);
+      const base=Number.isFinite(current)?current:0;
+      input.value=String(Math.max(0,base+Number(btn.dataset.step)));
+      calculate();
+      input.focus();
+    }));
+  });
+}
+build(nio,'nio','nio');build(usd,'usd','usd');
+function totalFor(list,id,c){
+ let total=0;
+ list.forEach((d,i)=>{
+   const el=$(id+'_'+i),q=parseCount(el.value),out=$(id+'_'+i+'_sum');
+   if(Number.isNaN(q)){out.textContent='Revisar';out.style.color='#ffb4ae';}
+   else {const sub=q*d;total+=sub;out.textContent=money(sub,c);out.style.color='#fff';}
+ });
+ return total;
+}
+function readMoney(id){const s=$(id).value.trim().replace(/,/g,'');return s===''?0:(Number(s)||0)}
+function calculate(){
+ const nt=totalFor(nio,'nio','nio'),ut=totalFor(usd,'usd','usd');
+ const nr=readMoney('nioReport'),ur=readMoney('usdReport'),nd=nt-nr,ud=ut-ur,rate=Math.max(0,Number($('rate').value)||0);
+ $('nioTotal').textContent=money(nt,'nio');$('usdTotal').textContent=money(ut,'usd');
+ $('nioDiff').textContent=money(nd,'nio');$('usdDiff').textContent=money(ud,'usd');
+ $('usdConverted').textContent=money(ut*rate,'nio');
+ $('overshort').textContent=money(nd+ud*rate,'nio');
+}
+document.querySelectorAll('#nioReport,#usdReport,#rate').forEach(el=>el.addEventListener('input',calculate));
+$('clear').addEventListener('click',()=>{
+ document.querySelectorAll('tbody input,#nioReport,#usdReport,#batch').forEach(el=>el.value='');
+ $('rate').value='36.62';calculate();
+});
+$('print').addEventListener('click',()=>window.print());
+calculate();
+</script>
+</body></html>
